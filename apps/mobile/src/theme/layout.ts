@@ -14,6 +14,8 @@ export const radius = {
 } as const;
 
 export const fontSize = {
+  /** Values above the chart bars: small, so three of them fit side by side. */
+  tiny: 10,
   caption: 12,
   body: 14,
   label: 16,
@@ -34,7 +36,11 @@ export const sizes = {
   maxContentWidth: 1100,
   modalMaxWidth: 480,
   chartHeight: 180,
-  chartBarWidth: 14,
+  chartBarWidth: 18,
+  /** Each bar sits in a slot wide enough for its value label, e.g. "40,952.38". */
+  chartBarSlotWidth: 52,
+  /** Space kept above the tallest bar for its value label. */
+  chartLabelHeight: 16,
   tableColumnWidth: 96,
   tableNameColumnWidth: 140,
   /** Fixed, so the pinned name column and the scrolling columns stay aligned row by row. */

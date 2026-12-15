@@ -1,4 +1,5 @@
 import { PerformanceIndicators } from '../api/api.types';
+import { formatAmount } from './format';
 
 export type ChartValueKey = 'plannedValue' | 'earnedValue' | 'actualCost';
 
@@ -23,4 +24,9 @@ export function barRatio(value: number, maximum: number): number {
     return 0;
   }
   return Math.min(Math.max(value / maximum, 0), 1);
+}
+
+/** The value shown above a bar: the same format as the table, so both read the same. */
+export function barLabel(value: number): string {
+  return formatAmount(value);
 }
