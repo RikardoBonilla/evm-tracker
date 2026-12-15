@@ -159,7 +159,7 @@ describe('Projects API (integration)', () => {
       await http().get(`${PROJECTS_PATH}/${created.id}`).expect(HttpStatus.NOT_FOUND);
     });
 
-    it('204: also deletes its activities, and only its activities (cascade)', async () => {
+    it('204: also soft-deletes its activities, and only its activities (cascade)', async () => {
       const deleted = await createProject({ name: 'Delete me' });
       const kept = await createProject({ name: 'Keep me' });
       const activity = {
@@ -178,8 +178,16 @@ describe('Projects API (integration)', () => {
 
       await http().delete(`${PROJECTS_PATH}/${deleted.id}`).expect(HttpStatus.NO_CONTENT);
 
-      expect(await testApp.countActivitiesOfProject(deleted.id)).toBe(0);
-      expect(await testApp.countActivitiesOfProject(kept.id)).toBe(1);
+      const deletedProject = await testApp.raw.project(deleted.id);
+      const deletedActivities = await testApp.raw.activitiesOfProject(deleted.id);
+      const keptActivities = await testApp.raw.activitiesOfProject(kept.id);
+
+      expect(deletedProject?.deletedAt).toBeInstanceOf(Date);
+      expect(deletedActivities).toHaveLength(2);
+      for (const activity of deletedActivities) {
+        expect(activity.deletedAt).toEqual(deletedProject?.deletedAt);
+      }
+      expect(keptActivities.map((activity) => activity.deletedAt)).toEqual([null]);
     });
 
     it('404: unknown id', async () => {

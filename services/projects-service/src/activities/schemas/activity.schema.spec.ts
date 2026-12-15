@@ -1,5 +1,10 @@
+import { readFileSync } from 'fs';
 import { Error as MongooseError, model, Types } from 'mongoose';
+import { join } from 'path';
+import { ACTIVITY_PROJECT_INDEX_NAME } from '../activities.constants';
 import { Activity, ActivitySchema } from './activity.schema';
+
+const INIT_SCRIPT_PATH = join(__dirname, '../../../../../database/mongo-init.js');
 
 const ActivityModel = model<Activity>('ActivitySchemaTest', ActivitySchema);
 
@@ -55,10 +60,21 @@ describe('ActivitySchema (second line of defense after request validation)', () 
     ]);
   });
 
-  it('declares the projectId index with the same name as the init script', () => {
+  it('is active by default: deletedAt is null', () => {
+    expect(new ActivityModel(validActivity).deletedAt).toBeNull();
+  });
+
+  it('declares the index on projectId + deletedAt', () => {
     expect(ActivitySchema.indexes()).toContainEqual([
-      { projectId: 1 },
-      expect.objectContaining({ name: 'idx_activities_projectId' }),
+      { projectId: 1, deletedAt: 1 },
+      expect.objectContaining({ name: ACTIVITY_PROJECT_INDEX_NAME }),
     ]);
+  });
+
+  it('uses the same index name and keys as the init script', () => {
+    const initScript = readFileSync(INIT_SCRIPT_PATH, 'utf8');
+
+    expect(initScript).toContain(`'${ACTIVITY_PROJECT_INDEX_NAME}'`);
+    expect(initScript).toContain('{ projectId: 1, deletedAt: 1 }');
   });
 });

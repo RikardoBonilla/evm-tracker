@@ -48,4 +48,10 @@ export class ProjectsController {
   remove(@Param('id', ParseObjectIdPipe) id: Types.ObjectId): Promise<void> {
     return this.projectsService.remove(id);
   }
+
+  @Post(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(@Param('id', ParseObjectIdPipe) id: Types.ObjectId): Promise<ProjectResponse> {
+    return this.projectsService.restore(id);
+  }
 }

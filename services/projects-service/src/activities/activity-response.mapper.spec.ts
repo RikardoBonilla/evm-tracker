@@ -3,13 +3,14 @@ import { toActivityResponse } from './activity-response.mapper';
 import { ActivityRecord } from './schemas/activity.schema';
 
 describe('toActivityResponse', () => {
-  it('exposes both ids as strings, keeps the EVM inputs and drops MongoDB internals', () => {
+  it('exposes both ids as strings, keeps the EVM inputs, drops MongoDB internals and deletedAt', () => {
     const id = new Types.ObjectId();
     const projectId = new Types.ObjectId();
     const timestamp = new Date('2026-12-15T10:00:00Z');
     const stored = {
       _id: id,
       __v: 0,
+      deletedAt: null,
       projectId,
       name: 'Development',
       budgetAtCompletion: 20000,

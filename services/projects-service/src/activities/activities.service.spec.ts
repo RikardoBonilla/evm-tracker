@@ -1,5 +1,6 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
+import { INCLUDE_DELETED } from '../common/soft-delete/soft-delete.plugin';
 import { Project } from '../projects/schemas/project.schema';
 import { ActivitiesService } from './activities.service';
 import { Activity, ActivityRecord } from './schemas/activity.schema';
@@ -22,13 +23,16 @@ function storedActivity(overrides: Partial<ActivityRecord> = {}): ActivityRecord
     ...DEVELOPMENT_INPUT,
     createdAt: new Date('2026-12-15T10:00:00Z'),
     updatedAt: new Date('2026-12-15T10:00:00Z'),
+    deletedAt: null,
     ...overrides,
   };
 }
 
-/** Mongoose queries end with .exec(); this fakes one that resolves to the given value. */
+/** Fakes a Mongoose query that resolves to the given value: chainable setOptions(), then exec(). */
 function query<T>(value: T) {
-  return { exec: jest.fn().mockResolvedValue(value) };
+  const fakeQuery = { exec: jest.fn().mockResolvedValue(value), setOptions: jest.fn() };
+  fakeQuery.setOptions.mockReturnValue(fakeQuery);
+  return fakeQuery;
 }
 
 describe('ActivitiesService', () => {
@@ -37,8 +41,7 @@ describe('ActivitiesService', () => {
     find: jest.fn(),
     findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
-    findOneAndDelete: jest.fn(),
-    deleteMany: jest.fn(),
+    updateMany: jest.fn(),
   };
   const projectModel = { exists: jest.fn() };
   const service = new ActivitiesService(
@@ -140,26 +143,89 @@ describe('ActivitiesService', () => {
   });
 
   describe('remove', () => {
-    it('deletes the activity of that project', async () => {
-      activityModel.findOneAndDelete.mockReturnValue(query(storedActivity()));
+    it('soft-deletes the activity of that project by setting deletedAt', async () => {
+      activityModel.findOneAndUpdate.mockReturnValue(query(storedActivity()));
 
       await expect(service.remove(projectId, activityId)).resolves.toBeUndefined();
-      expect(activityModel.findOneAndDelete).toHaveBeenCalledWith(activityOfProject);
+      expect(activityModel.findOneAndUpdate).toHaveBeenCalledWith(activityOfProject, {
+        deletedAt: expect.any(Date),
+      });
     });
 
-    it('throws 404 when the activity is not in that project', async () => {
-      activityModel.findOneAndDelete.mockReturnValue(query(null));
+    it('throws 404 when the activity is not in that project or already deleted', async () => {
+      activityModel.findOneAndUpdate.mockReturnValue(query(null));
 
       await expect(service.remove(projectId, activityId)).rejects.toThrow(NotFoundException);
     });
   });
 
-  describe('removeAllByProject', () => {
-    it('deletes every activity of the project and returns how many', async () => {
-      activityModel.deleteMany.mockReturnValue(query({ deletedCount: 3 }));
+  describe('softDeleteAllByProject', () => {
+    it('marks the project’s active activities with the given deletedAt and returns how many', async () => {
+      const deletedAt = new Date('2026-12-15T12:00:00Z');
+      activityModel.updateMany.mockReturnValue(query({ modifiedCount: 3 }));
 
-      await expect(service.removeAllByProject(projectId)).resolves.toBe(3);
-      expect(activityModel.deleteMany).toHaveBeenCalledWith({ projectId });
+      await expect(service.softDeleteAllByProject(projectId, deletedAt)).resolves.toBe(3);
+      expect(activityModel.updateMany).toHaveBeenCalledWith({ projectId }, { deletedAt });
+    });
+  });
+
+  describe('restoreDeletedWithProject', () => {
+    it('restores only the activities with the project’s deletedAt, looking at deleted ones', async () => {
+      const deletedAt = new Date('2026-12-15T12:00:00Z');
+      const update = query({ modifiedCount: 2 });
+      activityModel.updateMany.mockReturnValue(update);
+
+      await expect(service.restoreDeletedWithProject(projectId, deletedAt)).resolves.toBe(2);
+      expect(activityModel.updateMany).toHaveBeenCalledWith(
+        { projectId, deletedAt },
+        { deletedAt: null },
+      );
+      expect(update.setOptions).toHaveBeenCalledWith(INCLUDE_DELETED);
+    });
+  });
+
+  describe('restore', () => {
+    const deletedAt = new Date('2026-12-15T12:00:00Z');
+
+    it('restores a deleted activity of an active project', async () => {
+      projectExists();
+      const lookup = query(storedActivity({ deletedAt }));
+      activityModel.findOne.mockReturnValue(lookup);
+      activityModel.findOneAndUpdate.mockReturnValue(query(storedActivity()));
+
+      const result = await service.restore(projectId, activityId);
+
+      expect(lookup.setOptions).toHaveBeenCalledWith(INCLUDE_DELETED);
+      expect(activityModel.findOneAndUpdate).toHaveBeenCalledWith(
+        activityOfProject,
+        { deletedAt: null },
+        { returnDocument: 'after' },
+      );
+      expect(result.id).toBe(activityId.toHexString());
+    });
+
+    it('throws 404 when the project is deleted or missing', async () => {
+      projectMissing();
+
+      await expect(service.restore(projectId, activityId)).rejects.toThrow(
+        `Project ${projectId} not found`,
+      );
+      expect(activityModel.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('throws 404 when the activity does not exist in that project', async () => {
+      projectExists();
+      activityModel.findOne.mockReturnValue(query(null));
+
+      await expect(service.restore(projectId, activityId)).rejects.toThrow(NotFoundException);
+    });
+
+    it('throws 409 when the activity is not deleted', async () => {
+      projectExists();
+      activityModel.findOne.mockReturnValue(query(storedActivity()));
+
+      await expect(service.restore(projectId, activityId)).rejects.toThrow(ConflictException);
+      expect(activityModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
   });
 });

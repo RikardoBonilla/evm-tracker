@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { SoftDeletable, softDeletePlugin } from '../../common/soft-delete/soft-delete.plugin';
 import {
   PROJECT_DESCRIPTION_MAX_LENGTH,
   PROJECT_NAME_MAX_LENGTH,
@@ -7,7 +8,7 @@ import {
 } from '../projects.constants';
 
 @Schema({ collection: PROJECTS_COLLECTION, timestamps: true })
-export class Project {
+export class Project extends SoftDeletable {
   @Prop({ required: true, trim: true, maxlength: PROJECT_NAME_MAX_LENGTH })
   name!: string;
 
@@ -27,3 +28,5 @@ export type ProjectDocument = HydratedDocument<Project>;
 export type ProjectRecord = Project & { _id: Types.ObjectId };
 
 export const ProjectSchema = SchemaFactory.createForClass(Project);
+
+ProjectSchema.plugin(softDeletePlugin);

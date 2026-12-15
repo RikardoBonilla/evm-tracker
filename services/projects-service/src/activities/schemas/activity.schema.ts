@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { SoftDeletable, softDeletePlugin } from '../../common/soft-delete/soft-delete.plugin';
 import { Project } from '../../projects/schemas/project.schema';
 import {
   ACTIVITIES_COLLECTION,
@@ -22,7 +23,7 @@ const progressPercentRange = {
 };
 
 @Schema({ collection: ACTIVITIES_COLLECTION, timestamps: true })
-export class Activity {
+export class Activity extends SoftDeletable {
   @Prop({ type: Types.ObjectId, ref: Project.name, required: true })
   projectId!: Types.ObjectId;
 
@@ -55,5 +56,7 @@ export type ActivityRecord = Activity & { _id: Types.ObjectId };
 
 export const ActivitySchema = SchemaFactory.createForClass(Activity);
 
-/** Reading every activity of a project is the most common query. */
-ActivitySchema.index({ projectId: 1 }, { name: ACTIVITY_PROJECT_INDEX_NAME });
+ActivitySchema.plugin(softDeletePlugin);
+
+/** Reading the active activities of a project is the most common query. */
+ActivitySchema.index({ projectId: 1, deletedAt: 1 }, { name: ACTIVITY_PROJECT_INDEX_NAME });
