@@ -1,22 +1,27 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { ActivitiesService } from '../activities/activities.service';
+import { projectNotFound } from './project.errors';
 import { ProjectResponse, toProjectResponse } from './project-response.mapper';
 import { CreateProjectInput, UpdateProjectInput } from './project.types';
 import { Project, ProjectRecord } from './schemas/project.schema';
 
 @Injectable()
 export class ProjectsService {
-  constructor(@InjectModel(Project.name) private readonly projectModel: Model<Project>) {}
+  constructor(
+    @InjectModel(Project.name) private readonly projectModel: Model<Project>,
+    private readonly activitiesService: ActivitiesService,
+  ) {}
 
   async create(input: CreateProjectInput): Promise<ProjectResponse> {
     const project = await this.projectModel.create(input);
     return toProjectResponse(project);
   }
 
-  /** Newest projects first. */
+  /** Newest projects first. The id breaks ties between projects created in the same millisecond. */
   async findAll(): Promise<ProjectResponse[]> {
-    const projects = await this.projectModel.find().sort({ createdAt: 'desc' }).exec();
+    const projects = await this.projectModel.find().sort({ createdAt: 'desc', _id: 'desc' }).exec();
     return projects.map(toProjectResponse);
   }
 
@@ -32,14 +37,22 @@ export class ProjectsService {
     return toProjectResponse(this.ensureFound(project, id));
   }
 
+  /**
+   * Deletes the project and its activities. Activities go first: if the last step fails,
+   * the project stays visible with fewer activities, instead of activities left without a project.
+   */
   async remove(id: Types.ObjectId): Promise<void> {
-    const project = await this.projectModel.findByIdAndDelete(id).exec();
-    this.ensureFound(project, id);
+    const project = await this.projectModel.exists({ _id: id }).exec();
+    if (!project) {
+      throw projectNotFound(id);
+    }
+    await this.activitiesService.removeAllByProject(id);
+    await this.projectModel.findByIdAndDelete(id).exec();
   }
 
   private ensureFound(project: ProjectRecord | null, id: Types.ObjectId): ProjectRecord {
     if (!project) {
-      throw new NotFoundException(`Project ${id} not found`);
+      throw projectNotFound(id);
     }
     return project;
   }

@@ -24,8 +24,8 @@
       "^.+\\.ts$": "ts-jest"
     },
     "collectCoverageFrom": [
-      "src/projects/**/*.service.ts",
-      "src/projects/**/*.mapper.ts",
+      "src/**/*.service.ts",
+      "src/**/*.mapper.ts",
       "!src/**/*.spec.ts"
     ],
     "coverageThreshold": {

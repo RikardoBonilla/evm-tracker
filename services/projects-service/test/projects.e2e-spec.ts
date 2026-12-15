@@ -159,6 +159,29 @@ describe('Projects API (integration)', () => {
       await http().get(`${PROJECTS_PATH}/${created.id}`).expect(HttpStatus.NOT_FOUND);
     });
 
+    it('204: also deletes its activities, and only its activities (cascade)', async () => {
+      const deleted = await createProject({ name: 'Delete me' });
+      const kept = await createProject({ name: 'Keep me' });
+      const activity = {
+        name: 'Design',
+        budgetAtCompletion: 10000,
+        plannedProgressPercent: 100,
+        actualProgressPercent: 100,
+        actualCost: 9000,
+      };
+      for (const project of [deleted, deleted, kept]) {
+        await http()
+          .post(`${PROJECTS_PATH}/${project.id}/activities`)
+          .send(activity)
+          .expect(HttpStatus.CREATED);
+      }
+
+      await http().delete(`${PROJECTS_PATH}/${deleted.id}`).expect(HttpStatus.NO_CONTENT);
+
+      expect(await testApp.countActivitiesOfProject(deleted.id)).toBe(0);
+      expect(await testApp.countActivitiesOfProject(kept.id)).toBe(1);
+    });
+
     it('404: unknown id', async () => {
       await http().delete(`${PROJECTS_PATH}/${UNKNOWN_ID}`).expect(HttpStatus.NOT_FOUND);
     });
