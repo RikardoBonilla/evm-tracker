@@ -1,5 +1,15 @@
 name: evm-tracker
 
+# The full stack with one command: docker compose up --build
+# Start order: mongodb and evm-service -> projects-service -> web. Each waits for the health
+# check of what it needs. Values come from .env (copy .env.example).
+
+x-node-healthcheck: &node-healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 20s
+
 services:
   mongodb:
     image: mongo:8.0
@@ -17,6 +27,59 @@ services:
       - ./database/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
     healthcheck:
       test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  evm-service:
+    build:
+      context: .
+      dockerfile: services/evm-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${EVM_SERVICE_PORT:-3001}:3001'
+    healthcheck:
+      # The Swagger JSON answers once the HTTP server is up.
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3001/api-docs-json']
+      <<: *node-healthcheck
+
+  projects-service:
+    build:
+      context: .
+      dockerfile: services/projects-service/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '${PROJECTS_SERVICE_PORT:-3000}:3000'
+    environment:
+      # The application user, not root. The password must be URL-safe (letters, digits, - _ .).
+      MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongodb:27017/${MONGO_DATABASE}?authSource=${MONGO_DATABASE}
+      EVM_SERVICE_URL: http://evm-service:3001
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-8090}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      evm-service:
+        condition: service_healthy
+    healthcheck:
+      # The service only starts listening after Mongoose has connected to MongoDB.
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:3000/api-docs-json']
+      <<: *node-healthcheck
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/mobile/Dockerfile
+      args:
+        # The browser calls the API from the host, so this is a host URL, not http://projects-service.
+        EXPO_PUBLIC_API_URL: http://localhost:${PROJECTS_SERVICE_PORT:-3000}
+    restart: unless-stopped
+    ports:
+      - '${WEB_PORT:-8090}:8080'
+    depends_on:
+      projects-service:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '--spider', 'http://127.0.0.1:8080/']
       interval: 10s
       timeout: 5s
       retries: 5
