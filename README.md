@@ -56,6 +56,13 @@ whether a project is on schedule and on budget, using Earned Value Management (E
    indicators, so if `evm-service` is not running, `GET /projects/:projectId/indicators` returns 503
    and the rest of the API keeps working.
 
+5. Start the mobile app (see `apps/mobile/README.md` for the `.env` file and for using a phone):
+
+   ```bash
+   npm run web -w apps/mobile    # browser, http://localhost:8081
+   npm start -w apps/mobile      # phone, scan the QR code with Expo Go
+   ```
+
 ## Code quality
 
 ```bash
