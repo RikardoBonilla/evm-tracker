@@ -1,7 +1,7 @@
 import { CostStatus, Indicator, ScheduleStatus, UnavailableReason } from '../api/api.types';
 
 /** What a value means for the project leader. Each tone has one color in the theme. */
-export type Tone = 'good' | 'bad' | 'neutral' | 'unavailable';
+export type Tone = 'good' | 'bad' | 'unavailable';
 
 const COST_STATUS: Record<CostStatus, { tone: Tone; label: string }> = {
   UNDER_BUDGET: { tone: 'good', label: 'Under budget' },
@@ -47,12 +47,12 @@ export function unavailableReasonLabel(indicator: Indicator): string {
     : UNAVAILABLE_REASON[indicator.unavailableReason];
 }
 
-/** CV, SV and VAC: positive is good, negative is bad, zero is exactly on plan. */
+/**
+ * CV, SV and VAC: negative is bad. Zero is exactly on plan, which is good, the same as a CPI or SPI
+ * of 1 (on budget, on schedule).
+ */
 export function varianceTone(value: number): Tone {
-  if (value > 0) {
-    return 'good';
-  }
-  return value < 0 ? 'bad' : 'neutral';
+  return value < 0 ? 'bad' : 'good';
 }
 
 export function indicatorVarianceTone(indicator: Indicator): Tone {

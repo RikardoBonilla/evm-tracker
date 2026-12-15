@@ -14,8 +14,6 @@ export const colors = {
   goodSoft: '#E6F4E7',
   bad: '#C62828',
   badSoft: '#FDECEC',
-  neutral: '#1F5FAD',
-  neutralSoft: '#E7F0FB',
   unavailable: '#6B7680',
   unavailableSoft: '#EEF0F2',
 

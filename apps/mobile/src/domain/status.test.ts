@@ -51,7 +51,7 @@ describe('variance tones (CV, SV, VAC)', () => {
   it.each([
     [1000, 'good'],
     [-500, 'bad'],
-    [0, 'neutral'],
+    [0, 'good'],
   ] as const)('%p is %s', (variance, tone) => {
     expect(varianceTone(variance)).toBe(tone);
   });

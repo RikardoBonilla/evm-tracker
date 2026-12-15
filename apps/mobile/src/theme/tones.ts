@@ -5,6 +5,5 @@ import { colors } from './colors';
 export const toneColors: Record<Tone, { strong: string; soft: string }> = {
   good: { strong: colors.good, soft: colors.goodSoft },
   bad: { strong: colors.bad, soft: colors.badSoft },
-  neutral: { strong: colors.neutral, soft: colors.neutralSoft },
   unavailable: { strong: colors.unavailable, soft: colors.unavailableSoft },
 };

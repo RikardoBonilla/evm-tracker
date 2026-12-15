@@ -37,6 +37,8 @@ export const sizes = {
   chartBarWidth: 14,
   tableColumnWidth: 96,
   tableNameColumnWidth: 140,
+  /** Fixed, so the pinned name column and the scrolling columns stay aligned row by row. */
+  tableRowHeight: 52,
   legendSwatch: 12,
   /** Tiles sit two per row on a phone and wrap to more per row on wider screens. */
   metricTileMinWidth: 150,
