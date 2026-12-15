@@ -1,5 +1,6 @@
 // MongoDB runs this script once, the first time the container starts with an empty volume.
 // It creates the application user, the collections, the indexes and a sample project.
+// Documents are soft-deleted: deletedAt is null while a project or activity is active.
 
 function readRequiredEnv(name) {
   const value = process.env[name];
@@ -22,8 +23,11 @@ function createAppUser(appDatabase, databaseName) {
 function createCollections(appDatabase) {
   appDatabase.createCollection('projects');
   appDatabase.createCollection('activities');
-  appDatabase.activities.createIndex({ projectId: 1 }, { name: 'idx_activities_projectId' });
-  print('Created collections "projects" and "activities" with an index on activities.projectId');
+  appDatabase.activities.createIndex(
+    { projectId: 1, deletedAt: 1 },
+    { name: 'idx_activities_projectId_deletedAt' },
+  );
+  print('Created collections "projects" and "activities" with an index on projectId + deletedAt');
 }
 
 // Sample data: the worked example used to learn EVM.
@@ -35,6 +39,7 @@ function insertSampleProject(appDatabase) {
     description: 'Worked EVM example with 3 activities',
     createdAt: now,
     updatedAt: now,
+    deletedAt: null,
   });
 
   appDatabase.activities.insertMany([
@@ -47,6 +52,7 @@ function insertSampleProject(appDatabase) {
       actualCost: 9000,
       createdAt: now,
       updatedAt: now,
+      deletedAt: null,
     },
     {
       projectId,
@@ -57,6 +63,7 @@ function insertSampleProject(appDatabase) {
       actualCost: 10000,
       createdAt: now,
       updatedAt: now,
+      deletedAt: null,
     },
     {
       projectId,
@@ -67,6 +74,7 @@ function insertSampleProject(appDatabase) {
       actualCost: 2500,
       createdAt: now,
       updatedAt: now,
+      deletedAt: null,
     },
   ]);
   print(`Inserted sample project ${projectId} with 3 activities`);

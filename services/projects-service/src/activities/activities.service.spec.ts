@@ -22,6 +22,7 @@ function storedActivity(overrides: Partial<ActivityRecord> = {}): ActivityRecord
     ...DEVELOPMENT_INPUT,
     createdAt: new Date('2026-12-15T10:00:00Z'),
     updatedAt: new Date('2026-12-15T10:00:00Z'),
+    deletedAt: null,
     ...overrides,
   };
 }

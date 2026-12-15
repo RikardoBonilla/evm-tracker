@@ -11,6 +11,7 @@ function storedProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
     description: '',
     createdAt: new Date('2026-12-15T10:00:00Z'),
     updatedAt: new Date('2026-12-15T10:00:00Z'),
+    deletedAt: null,
     ...overrides,
   };
 }
