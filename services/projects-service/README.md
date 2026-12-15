@@ -9,11 +9,25 @@ If `evm-service` is not available, it responds with `503 Service Unavailable`.
 
 1. Start MongoDB from the repository root: `docker compose up -d`
 2. Copy `.env.example` to `.env` and use the application user from the root `.env`
-3. Start the service:
+3. Start `evm-service` (needed only for the indicators endpoint)
+4. Start the service:
 
 ```bash
-npm run start:dev   # http://localhost:3000 (set PORT to change it)
+npm run start:dev   # http://localhost:3000, Swagger UI at http://localhost:3000/api-docs
 ```
+
+| Variable                 | Purpose                                                      | Default    |
+| ------------------------ | ------------------------------------------------------------ | ---------- |
+| `MONGODB_URI`            | MongoDB connection, with the application user                | (required) |
+| `EVM_SERVICE_URL`        | Base URL of `evm-service`, e.g. `http://localhost:3001`      | (required) |
+| `EVM_SERVICE_TIMEOUT_MS` | How long to wait for `evm-service` before answering with 503 | `5000`     |
+| `PORT`                   | HTTP port                                                    | `3000`     |
+
+## API documentation
+
+Swagger UI at `/api-docs` (`/api-docs-json` for the OpenAPI document). Every endpoint lists its
+description, request and response schemas and error codes. An integration test fails if an endpoint
+is missing from it or does not document exactly its status codes.
 
 ## Endpoints
 
@@ -36,6 +50,23 @@ npm run start:dev   # http://localhost:3000 (set PORT to change it)
 | POST   | `/projects/:projectId/activities/:activityId/restore` | 200     | 400, 404, 409 |
 
 Activity rules: BAC greater than 0, planned and actual progress from 0 to 100, actual cost not negative.
+
+## Indicators
+
+| Method | Path                              | Success | Errors             |
+| ------ | --------------------------------- | ------- | ------------------ |
+| GET    | `/projects/:projectId/indicators` | 200     | 400, 404, 502, 503 |
+
+Returns PV, EV, AC, CV, SV, CPI, SPI, EAC and VAC for each active activity (with its `activityId`)
+and for the whole project, plus the CPI and SPI interpretation (`costStatus`, `scheduleStatus`).
+Deleted activities are left out. An indicator that cannot be calculated is `null` with a reason code.
+
+- **404**: the project does not exist or is deleted. `evm-service` is not called.
+- **503**: `evm-service` is down or did not answer within `EVM_SERVICE_TIMEOUT_MS`.
+- **502**: `evm-service` answered, but with an error status or a response that cannot be used.
+
+The indicators are calculated on every request and never stored, so they always match the current
+activities.
 
 ## Soft delete
 
@@ -72,3 +103,8 @@ npm run test:e2e    # integration tests against a temporary in-memory MongoDB
 The integration tests use `mongodb-memory-server`, not your local database or Docker.
 The first run downloads the MongoDB binary (about 85 MB) and can take a few minutes;
 later runs reuse the cached binary and take a few seconds.
+
+They do not need `evm-service` running either. The indicators tests start a small fake `evm-service`
+that records what this service sends and answers with the worked example, because the services
+share no code. They also cover `evm-service` being down and too slow (503). The real calculation is
+tested in `evm-service` itself.

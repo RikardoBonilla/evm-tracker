@@ -44,6 +44,18 @@ whether a project is on schedule and on budget, using Earned Value Management (E
    `docker compose down -v` (this erases all local data). Do this once if your volume was created
    before soft delete was added, so the activities index is the current one.
 
+4. Start the two services, each in its own terminal. `projects-service` needs a `.env` file
+   (see its README); `evm-service` needs none:
+
+   ```bash
+   npm run start:dev -w services/evm-service       # http://localhost:3001/api-docs
+   npm run start:dev -w services/projects-service  # http://localhost:3000/api-docs
+   ```
+
+   The mobile app talks only to `projects-service`. It calls `evm-service` to calculate the
+   indicators, so if `evm-service` is not running, `GET /projects/:projectId/indicators` returns 503
+   and the rest of the API keeps working.
+
 ## Code quality
 
 ```bash
