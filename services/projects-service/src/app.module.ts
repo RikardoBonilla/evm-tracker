@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ActivitiesModule } from './activities/activities.module';
+import { IndicatorsModule } from './indicators/indicators.module';
 import { MONGODB_URI_ENV } from './app.constants';
 import { ProjectsModule } from './projects/projects.module';
 
@@ -14,6 +15,7 @@ import { ProjectsModule } from './projects/projects.module';
     }),
     ProjectsModule,
     ActivitiesModule,
+    IndicatorsModule,
   ],
 })
 export class AppModule {}

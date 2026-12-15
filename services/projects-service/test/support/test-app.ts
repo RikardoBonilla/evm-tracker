@@ -7,6 +7,10 @@ import { ACTIVITIES_COLLECTION } from '../../src/activities/activities.constants
 import { MONGODB_URI_ENV } from '../../src/app.constants';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
+import {
+  EVM_SERVICE_TIMEOUT_MS_ENV,
+  EVM_SERVICE_URL_ENV,
+} from '../../src/evm-client/evm-client.constants';
 import { PROJECTS_COLLECTION } from '../../src/projects/projects.constants';
 
 export type RawDocument = Record<string, unknown>;
@@ -42,10 +46,24 @@ function rawDatabase(connection: Connection): RawDatabase {
   };
 }
 
+export interface TestAppOptions {
+  /** Where evm-service is. Tests that never ask for indicators can leave it out. */
+  evmServiceUrl?: string;
+  evmServiceTimeoutMs?: number;
+}
+
+/** Nothing listens on port 9 (discard) here: any call to evm-service fails fast. */
+const UNUSED_EVM_SERVICE_URL = 'http://127.0.0.1:9';
+const DEFAULT_TEST_EVM_TIMEOUT_MS = 2000;
+
 /** Starts the real application against a temporary in-memory MongoDB. */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const mongo = await MongoMemoryServer.create();
   process.env[MONGODB_URI_ENV] = mongo.getUri();
+  process.env[EVM_SERVICE_URL_ENV] = options.evmServiceUrl ?? UNUSED_EVM_SERVICE_URL;
+  process.env[EVM_SERVICE_TIMEOUT_MS_ENV] = String(
+    options.evmServiceTimeoutMs ?? DEFAULT_TEST_EVM_TIMEOUT_MS,
+  );
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
