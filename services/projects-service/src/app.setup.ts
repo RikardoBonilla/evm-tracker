@@ -1,6 +1,8 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { API_DOCS_PATH, API_VERSION } from './app.constants';
+import { CORS_ORIGINS_ENV, parseCorsOrigins } from './common/cors-origins';
 
 function setupApiDocs(app: INestApplication): void {
   const config = new DocumentBuilder()
@@ -19,6 +21,9 @@ function setupApiDocs(app: INestApplication): void {
 
 /** Shared by main.ts and the integration tests, so both run the same configuration. */
 export function configureApp(app: INestApplication): void {
+  app.enableCors({
+    origin: parseCorsOrigins(app.get(ConfigService).get<string>(CORS_ORIGINS_ENV)),
+  });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

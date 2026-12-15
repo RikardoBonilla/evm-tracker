@@ -22,6 +22,7 @@ npm run start:dev   # http://localhost:3000, Swagger UI at http://localhost:3000
 | `EVM_SERVICE_URL`        | Base URL of `evm-service`, e.g. `http://localhost:3001`      | (required) |
 | `EVM_SERVICE_TIMEOUT_MS` | How long to wait for `evm-service` before answering with 503 | `5000`     |
 | `PORT`                   | HTTP port                                                    | `3000`     |
+| `CORS_ORIGINS`           | Browser origins allowed to call the API, comma-separated     | (none)     |
 
 ## API documentation
 

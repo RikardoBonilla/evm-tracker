@@ -7,6 +7,7 @@ import { ACTIVITIES_COLLECTION } from '../../src/activities/activities.constants
 import { MONGODB_URI_ENV } from '../../src/app.constants';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
+import { CORS_ORIGINS_ENV } from '../../src/common/cors-origins';
 import {
   EVM_SERVICE_TIMEOUT_MS_ENV,
   EVM_SERVICE_URL_ENV,
@@ -50,6 +51,8 @@ export interface TestAppOptions {
   /** Where evm-service is. Tests that never ask for indicators can leave it out. */
   evmServiceUrl?: string;
   evmServiceTimeoutMs?: number;
+  /** Browser origins allowed by CORS, comma-separated. */
+  corsOrigins?: string;
 }
 
 /** Nothing listens on port 9 (discard) here: any call to evm-service fails fast. */
@@ -64,6 +67,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   process.env[EVM_SERVICE_TIMEOUT_MS_ENV] = String(
     options.evmServiceTimeoutMs ?? DEFAULT_TEST_EVM_TIMEOUT_MS,
   );
+  process.env[CORS_ORIGINS_ENV] = options.corsOrigins ?? '';
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication();
