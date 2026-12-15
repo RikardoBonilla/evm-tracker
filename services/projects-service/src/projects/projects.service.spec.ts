@@ -49,7 +49,7 @@ describe('ProjectsService', () => {
 
     const result = await service.findAll();
 
-    expect(sort).toHaveBeenCalledWith({ createdAt: 'desc' });
+    expect(sort).toHaveBeenCalledWith({ createdAt: 'desc', _id: 'desc' });
     expect(result).toHaveLength(2);
   });
 

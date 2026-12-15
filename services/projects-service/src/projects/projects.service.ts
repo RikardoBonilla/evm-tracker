@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { projectNotFound } from './project.errors';
 import { ProjectResponse, toProjectResponse } from './project-response.mapper';
 import { CreateProjectInput, UpdateProjectInput } from './project.types';
 import { Project, ProjectRecord } from './schemas/project.schema';
@@ -14,9 +15,9 @@ export class ProjectsService {
     return toProjectResponse(project);
   }
 
-  /** Newest projects first. */
+  /** Newest projects first. The id breaks ties between projects created in the same millisecond. */
   async findAll(): Promise<ProjectResponse[]> {
-    const projects = await this.projectModel.find().sort({ createdAt: 'desc' }).exec();
+    const projects = await this.projectModel.find().sort({ createdAt: 'desc', _id: 'desc' }).exec();
     return projects.map(toProjectResponse);
   }
 
@@ -39,7 +40,7 @@ export class ProjectsService {
 
   private ensureFound(project: ProjectRecord | null, id: Types.ObjectId): ProjectRecord {
     if (!project) {
-      throw new NotFoundException(`Project ${id} not found`);
+      throw projectNotFound(id);
     }
     return project;
   }
