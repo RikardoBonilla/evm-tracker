@@ -25,6 +25,18 @@ npm run start:dev   # http://localhost:3000 (set PORT to change it)
 | PATCH  | `/projects/:id` | 200     | 400, 404 |
 | DELETE | `/projects/:id` | 204     | 400, 404 |
 
+Deleting a project also deletes its activities.
+
+| Method | Path                                          | Success | Errors   |
+| ------ | --------------------------------------------- | ------- | -------- |
+| POST   | `/projects/:projectId/activities`             | 201     | 400, 404 |
+| GET    | `/projects/:projectId/activities`             | 200     | 400, 404 |
+| GET    | `/projects/:projectId/activities/:activityId` | 200     | 400, 404 |
+| PATCH  | `/projects/:projectId/activities/:activityId` | 200     | 400, 404 |
+| DELETE | `/projects/:projectId/activities/:activityId` | 204     | 400, 404 |
+
+Activity rules: BAC greater than 0, planned and actual progress from 0 to 100, actual cost not negative.
+
 ## Test
 
 ```bash
