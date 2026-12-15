@@ -51,17 +51,21 @@ export class ActivitiesService {
     return toActivityResponse(this.ensureFound(activity, projectId, activityId));
   }
 
+  /** Soft delete: the document stays in the database with deletedAt set. */
   async remove(projectId: Types.ObjectId, activityId: Types.ObjectId): Promise<void> {
     const activity = await this.activityModel
-      .findOneAndDelete(this.activityOfProject(projectId, activityId))
+      .findOneAndUpdate(this.activityOfProject(projectId, activityId), { deletedAt: new Date() })
       .exec();
     this.ensureFound(activity, projectId, activityId);
   }
 
-  /** Used when a project is deleted. Returns how many activities were removed. */
-  async removeAllByProject(projectId: Types.ObjectId): Promise<number> {
-    const result = await this.activityModel.deleteMany({ projectId }).exec();
-    return result.deletedCount;
+  /**
+   * Used when a project is deleted: marks its active activities with the project's deletedAt,
+   * so restoring the project can bring back exactly this cascade. Returns how many were marked.
+   */
+  async softDeleteAllByProject(projectId: Types.ObjectId, deletedAt: Date): Promise<number> {
+    const result = await this.activityModel.updateMany({ projectId }, { deletedAt }).exec();
+    return result.modifiedCount;
   }
 
   /** Matching on both ids means an activity is never reachable through another project's URL. */

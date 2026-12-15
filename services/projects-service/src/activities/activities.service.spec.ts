@@ -38,8 +38,7 @@ describe('ActivitiesService', () => {
     find: jest.fn(),
     findOne: jest.fn(),
     findOneAndUpdate: jest.fn(),
-    findOneAndDelete: jest.fn(),
-    deleteMany: jest.fn(),
+    updateMany: jest.fn(),
   };
   const projectModel = { exists: jest.fn() };
   const service = new ActivitiesService(
@@ -141,26 +140,29 @@ describe('ActivitiesService', () => {
   });
 
   describe('remove', () => {
-    it('deletes the activity of that project', async () => {
-      activityModel.findOneAndDelete.mockReturnValue(query(storedActivity()));
+    it('soft-deletes the activity of that project by setting deletedAt', async () => {
+      activityModel.findOneAndUpdate.mockReturnValue(query(storedActivity()));
 
       await expect(service.remove(projectId, activityId)).resolves.toBeUndefined();
-      expect(activityModel.findOneAndDelete).toHaveBeenCalledWith(activityOfProject);
+      expect(activityModel.findOneAndUpdate).toHaveBeenCalledWith(activityOfProject, {
+        deletedAt: expect.any(Date),
+      });
     });
 
-    it('throws 404 when the activity is not in that project', async () => {
-      activityModel.findOneAndDelete.mockReturnValue(query(null));
+    it('throws 404 when the activity is not in that project or already deleted', async () => {
+      activityModel.findOneAndUpdate.mockReturnValue(query(null));
 
       await expect(service.remove(projectId, activityId)).rejects.toThrow(NotFoundException);
     });
   });
 
-  describe('removeAllByProject', () => {
-    it('deletes every activity of the project and returns how many', async () => {
-      activityModel.deleteMany.mockReturnValue(query({ deletedCount: 3 }));
+  describe('softDeleteAllByProject', () => {
+    it('marks the project’s active activities with the given deletedAt and returns how many', async () => {
+      const deletedAt = new Date('2026-12-15T12:00:00Z');
+      activityModel.updateMany.mockReturnValue(query({ modifiedCount: 3 }));
 
-      await expect(service.removeAllByProject(projectId)).resolves.toBe(3);
-      expect(activityModel.deleteMany).toHaveBeenCalledWith({ projectId });
+      await expect(service.softDeleteAllByProject(projectId, deletedAt)).resolves.toBe(3);
+      expect(activityModel.updateMany).toHaveBeenCalledWith({ projectId }, { deletedAt });
     });
   });
 });

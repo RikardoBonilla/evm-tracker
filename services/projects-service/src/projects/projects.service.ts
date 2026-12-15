@@ -38,16 +38,18 @@ export class ProjectsService {
   }
 
   /**
-   * Deletes the project and its activities. Activities go first: if the last step fails,
-   * the project stays visible with fewer activities, instead of activities left without a project.
+   * Soft-deletes the project and its active activities with one shared deletedAt, which is what
+   * restore uses to find this cascade. Activities go first: if the last step fails, the project
+   * stays visible and its activities can still be restored one by one.
    */
   async remove(id: Types.ObjectId): Promise<void> {
     const project = await this.projectModel.exists({ _id: id }).exec();
     if (!project) {
       throw projectNotFound(id);
     }
-    await this.activitiesService.removeAllByProject(id);
-    await this.projectModel.findByIdAndDelete(id).exec();
+    const deletedAt = new Date();
+    await this.activitiesService.softDeleteAllByProject(id, deletedAt);
+    await this.projectModel.updateOne({ _id: id }, { deletedAt }).exec();
   }
 
   private ensureFound(project: ProjectRecord | null, id: Types.ObjectId): ProjectRecord {
