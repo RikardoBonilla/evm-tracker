@@ -1,6 +1,5 @@
 // MongoDB runs this script once, the first time the container starts with an empty volume.
-// It creates the application user with access to the application database only,
-// so the services never connect with the root account.
+// It creates the application user, the collections, the indexes and a sample project.
 
 function readRequiredEnv(name) {
   const value = process.env[name];
@@ -10,16 +9,72 @@ function readRequiredEnv(name) {
   return value;
 }
 
-const databaseName = readRequiredEnv('MONGO_INITDB_DATABASE');
-const appUsername = readRequiredEnv('MONGO_APP_USERNAME');
-const appPassword = readRequiredEnv('MONGO_APP_PASSWORD');
+function createAppUser(appDatabase, databaseName) {
+  const appUsername = readRequiredEnv('MONGO_APP_USERNAME');
+  appDatabase.createUser({
+    user: appUsername,
+    pwd: readRequiredEnv('MONGO_APP_PASSWORD'),
+    roles: [{ role: 'readWrite', db: databaseName }],
+  });
+  print(`Created user "${appUsername}" with readWrite access on "${databaseName}"`);
+}
 
+function createCollections(appDatabase) {
+  appDatabase.createCollection('projects');
+  appDatabase.createCollection('activities');
+  appDatabase.activities.createIndex({ projectId: 1 }, { name: 'idx_activities_projectId' });
+  print('Created collections "projects" and "activities" with an index on activities.projectId');
+}
+
+// Sample data: the worked example used to learn EVM.
+// Expected project totals: BAC 40,000 · PV 22,000 · EV 21,000 · AC 21,500 · CPI 0.98 · SPI 0.95
+function insertSampleProject(appDatabase) {
+  const now = new Date();
+  const { insertedId: projectId } = appDatabase.projects.insertOne({
+    name: 'Sample project',
+    description: 'Worked EVM example with 3 activities',
+    createdAt: now,
+    updatedAt: now,
+  });
+
+  appDatabase.activities.insertMany([
+    {
+      projectId,
+      name: 'Design',
+      budgetAtCompletion: 10000,
+      plannedProgressPercent: 100,
+      actualProgressPercent: 100,
+      actualCost: 9000,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      projectId,
+      name: 'Development',
+      budgetAtCompletion: 20000,
+      plannedProgressPercent: 50,
+      actualProgressPercent: 40,
+      actualCost: 10000,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      projectId,
+      name: 'Testing',
+      budgetAtCompletion: 10000,
+      plannedProgressPercent: 20,
+      actualProgressPercent: 30,
+      actualCost: 2500,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ]);
+  print(`Inserted sample project ${projectId} with 3 activities`);
+}
+
+const databaseName = readRequiredEnv('MONGO_INITDB_DATABASE');
 const appDatabase = db.getSiblingDB(databaseName);
 
-appDatabase.createUser({
-  user: appUsername,
-  pwd: appPassword,
-  roles: [{ role: 'readWrite', db: databaseName }],
-});
-
-print(`Created user "${appUsername}" with readWrite access on "${databaseName}"`);
+createAppUser(appDatabase, databaseName);
+createCollections(appDatabase);
+insertSampleProject(appDatabase);
