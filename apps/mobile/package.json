@@ -39,6 +39,8 @@
     ],
     "collectCoverageFrom": [
       "src/domain/**/*.ts",
+      "src/api/http.ts",
+      "src/config/read-api-url.ts",
       "!src/**/*.test.ts"
     ],
     "coverageThreshold": {
