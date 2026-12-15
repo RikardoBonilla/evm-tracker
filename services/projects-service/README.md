@@ -56,6 +56,12 @@ query hook adds `deletedAt: null` to every query that reads or updates documents
 queries opt in to see deleted documents. The activities index covers `projectId + deletedAt`, the
 filter used to list a project's active activities.
 
+### Known limit
+
+Project restore finds its cascade by an exact `deletedAt` match. If an activity were deleted on its
+own in the same millisecond as its project, restoring the project would bring that activity back too.
+A person cannot trigger two deletes that close together, so this is accepted.
+
 ## Test
 
 ```bash
