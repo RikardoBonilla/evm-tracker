@@ -1,4 +1,4 @@
-import { model, Types } from 'mongoose';
+import { Error as MongooseError, model, Types } from 'mongoose';
 import { Activity, ActivitySchema } from './activity.schema';
 
 const ActivityModel = model<Activity>('ActivitySchemaTest', ActivitySchema);
@@ -12,15 +12,25 @@ const validActivity = {
   actualCost: 10000,
 };
 
-/** Validates without a database and returns the names of the invalid fields. */
-function invalidFields(overrides: Record<string, unknown>): string[] {
-  const error = new ActivityModel({ ...validActivity, ...overrides }).validateSync();
-  return error ? Object.keys(error.errors) : [];
+/** Validates without a database and returns the names of the invalid fields, sorted. */
+async function invalidFieldsOf(document: Record<string, unknown>): Promise<string[]> {
+  try {
+    await new ActivityModel(document).validate();
+    return [];
+  } catch (error) {
+    if (error instanceof MongooseError.ValidationError) {
+      return Object.keys(error.errors).sort();
+    }
+    throw error;
+  }
 }
 
+const invalidFields = (overrides: Record<string, unknown>) =>
+  invalidFieldsOf({ ...validActivity, ...overrides });
+
 describe('ActivitySchema (second line of defense after request validation)', () => {
-  it('accepts a valid activity', () => {
-    expect(invalidFields({})).toEqual([]);
+  it('accepts a valid activity', async () => {
+    expect(await invalidFields({})).toEqual([]);
   });
 
   it.each([
@@ -30,14 +40,12 @@ describe('ActivitySchema (second line of defense after request validation)', () 
     ['plannedProgressPercent', 101],
     ['actualProgressPercent', 101],
     ['actualCost', -1],
-  ])('rejects %s = %d', (field, value) => {
-    expect(invalidFields({ [field]: value })).toEqual([field]);
+  ])('rejects %s = %d', async (field, value) => {
+    expect(await invalidFields({ [field]: value })).toEqual([field]);
   });
 
-  it('requires projectId and every EVM input', () => {
-    const error = new ActivityModel({}).validateSync();
-
-    expect(Object.keys(error?.errors ?? {}).sort()).toEqual([
+  it('requires projectId and every EVM input', async () => {
+    expect(await invalidFieldsOf({})).toEqual([
       'actualCost',
       'actualProgressPercent',
       'budgetAtCompletion',
