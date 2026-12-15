@@ -44,5 +44,11 @@ export default tseslint.config(
       'max-lines-per-function': 'off',
     },
   },
+  {
+    files: ['database/**/*.js'],
+    languageOptions: {
+      globals: { db: 'readonly', print: 'readonly', process: 'readonly' },
+    },
+  },
   prettierConfig,
 );

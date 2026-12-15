@@ -10,6 +10,7 @@ whether a project is on schedule and on budget, using Earned Value Management (E
 | `services/projects-service` | CRUD for projects and activities (NestJS + MongoDB) |
 | `services/evm-service`      | EVM calculations, no database (NestJS)              |
 | `apps/mobile`               | Dashboard for project leaders (React Native)        |
+| `database/`                 | MongoDB initialization script                       |
 
 ## Requirements
 
@@ -35,6 +36,10 @@ whether a project is on schedule and on budget, using Earned Value Management (E
    ```bash
    docker compose up -d
    ```
+
+   On the first start, `database/mongo-init.js` creates the application user defined in `.env`.
+   MongoDB runs it only when the data volume is empty. To run it again, delete the volume with
+   `docker compose down -v` (this erases all local data).
 
 ## Code quality
 
