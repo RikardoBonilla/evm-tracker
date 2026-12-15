@@ -26,6 +26,7 @@
     "collectCoverageFrom": [
       "src/**/*.service.ts",
       "src/**/*.mapper.ts",
+      "src/**/*.plugin.ts",
       "!src/**/*.spec.ts"
     ],
     "coverageThreshold": {
