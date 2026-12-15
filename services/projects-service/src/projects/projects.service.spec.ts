@@ -1,6 +1,7 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 import { ActivitiesService } from '../activities/activities.service';
+import { INCLUDE_DELETED } from '../common/soft-delete/soft-delete.plugin';
 import { ProjectsService } from './projects.service';
 import { Project, ProjectRecord } from './schemas/project.schema';
 
@@ -16,9 +17,11 @@ function storedProject(overrides: Partial<ProjectRecord> = {}): ProjectRecord {
   };
 }
 
-/** Mongoose queries end with .exec(); this fakes one that resolves to the given value. */
+/** Fakes a Mongoose query that resolves to the given value: chainable setOptions(), then exec(). */
 function query<T>(value: T) {
-  return { exec: jest.fn().mockResolvedValue(value) };
+  const fakeQuery = { exec: jest.fn().mockResolvedValue(value), setOptions: jest.fn() };
+  fakeQuery.setOptions.mockReturnValue(fakeQuery);
+  return fakeQuery;
 }
 
 describe('ProjectsService', () => {
@@ -30,7 +33,10 @@ describe('ProjectsService', () => {
     updateOne: jest.fn(),
     exists: jest.fn(),
   };
-  const activitiesService = { softDeleteAllByProject: jest.fn() };
+  const activitiesService = {
+    softDeleteAllByProject: jest.fn(),
+    restoreDeletedWithProject: jest.fn(),
+  };
   const service = new ProjectsService(
     projectModel as unknown as Model<Project>,
     activitiesService as unknown as ActivitiesService,
@@ -122,5 +128,50 @@ describe('ProjectsService', () => {
     await expect(service.remove(missingId)).rejects.toThrow(NotFoundException);
     expect(activitiesService.softDeleteAllByProject).not.toHaveBeenCalled();
     expect(projectModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  describe('restore', () => {
+    const deletedAt = new Date('2026-12-15T12:00:00Z');
+
+    it('restores the activities of the same cascade first, then the project', async () => {
+      const deleted = storedProject({ deletedAt });
+      const lookup = query(deleted);
+      const update = query({ ...deleted, deletedAt: null });
+      projectModel.findById.mockReturnValue(lookup);
+      projectModel.findByIdAndUpdate.mockReturnValue(update);
+      activitiesService.restoreDeletedWithProject.mockResolvedValue(2);
+
+      const result = await service.restore(deleted._id);
+
+      expect(lookup.setOptions).toHaveBeenCalledWith(INCLUDE_DELETED);
+      expect(activitiesService.restoreDeletedWithProject).toHaveBeenCalledWith(
+        deleted._id,
+        deletedAt,
+      );
+      expect(projectModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        deleted._id,
+        { deletedAt: null },
+        { returnDocument: 'after' },
+      );
+      expect(activitiesService.restoreDeletedWithProject.mock.invocationCallOrder[0]).toBeLessThan(
+        projectModel.findByIdAndUpdate.mock.invocationCallOrder[0],
+      );
+      expect(result.id).toBe(deleted._id.toHexString());
+    });
+
+    it('throws 404 when the project never existed', async () => {
+      projectModel.findById.mockReturnValue(query(null));
+
+      await expect(service.restore(missingId)).rejects.toThrow(NotFoundException);
+      expect(activitiesService.restoreDeletedWithProject).not.toHaveBeenCalled();
+    });
+
+    it('throws 409 and changes nothing when the project is not deleted', async () => {
+      projectModel.findById.mockReturnValue(query(storedProject()));
+
+      await expect(service.restore(missingId)).rejects.toThrow(ConflictException);
+      expect(activitiesService.restoreDeletedWithProject).not.toHaveBeenCalled();
+      expect(projectModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
   });
 });

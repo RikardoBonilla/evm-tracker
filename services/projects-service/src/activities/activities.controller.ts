@@ -60,4 +60,13 @@ export class ActivitiesController {
   ): Promise<void> {
     return this.activitiesService.remove(projectId, activityId);
   }
+
+  @Post(':activityId/restore')
+  @HttpCode(HttpStatus.OK)
+  restore(
+    @Param('projectId', ParseObjectIdPipe) projectId: Types.ObjectId,
+    @Param('activityId', ParseObjectIdPipe) activityId: Types.ObjectId,
+  ): Promise<ActivityResponse> {
+    return this.activitiesService.restore(projectId, activityId);
+  }
 }
