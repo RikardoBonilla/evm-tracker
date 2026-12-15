@@ -28,7 +28,7 @@ describe('ProjectsService', () => {
     findByIdAndDelete: jest.fn(),
   };
   const service = new ProjectsService(projectModel as unknown as Model<Project>);
-  const missingId = new Types.ObjectId().toHexString();
+  const missingId = new Types.ObjectId();
 
   beforeEach(() => jest.resetAllMocks());
 
@@ -57,7 +57,7 @@ describe('ProjectsService', () => {
     const project = storedProject();
     projectModel.findById.mockReturnValue(query(project));
 
-    const result = await service.findOne(project._id.toHexString());
+    const result = await service.findOne(project._id);
 
     expect(result.id).toBe(project._id.toHexString());
   });
@@ -72,10 +72,10 @@ describe('ProjectsService', () => {
     const project = storedProject({ name: 'Renamed' });
     projectModel.findByIdAndUpdate.mockReturnValue(query(project));
 
-    const result = await service.update(project._id.toHexString(), { name: 'Renamed' });
+    const result = await service.update(project._id, { name: 'Renamed' });
 
     expect(projectModel.findByIdAndUpdate).toHaveBeenCalledWith(
-      project._id.toHexString(),
+      project._id,
       { name: 'Renamed' },
       { returnDocument: 'after', runValidators: true },
     );
@@ -92,7 +92,7 @@ describe('ProjectsService', () => {
     const project = storedProject();
     projectModel.findByIdAndDelete.mockReturnValue(query(project));
 
-    await expect(service.remove(project._id.toHexString())).resolves.toBeUndefined();
+    await expect(service.remove(project._id)).resolves.toBeUndefined();
   });
 
   it('remove: throws 404 when the project does not exist', async () => {
