@@ -28,6 +28,7 @@
       "src/**/*.mapper.ts",
       "src/**/*.plugin.ts",
       "src/**/*.client.ts",
+      "src/common/cors-origins.ts",
       "!src/**/*.spec.ts"
     ],
     "coverageThreshold": {
