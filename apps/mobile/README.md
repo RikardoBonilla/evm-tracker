@@ -16,12 +16,12 @@ browser (Expo web) and on a phone with Expo Go.
 
 1. Start MongoDB, `evm-service` and `projects-service` (see the root README).
    `projects-service` must allow the web app's origin in `CORS_ORIGINS`, e.g.
-   `CORS_ORIGINS=http://localhost:8081`.
+   `CORS_ORIGINS=http://localhost:8090`.
 2. Copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`, the URL of `projects-service`.
 3. Start the app:
 
 ```bash
-npm run web     # browser: opens http://localhost:8081
+npm run web     # browser: opens http://localhost:8090
 npm start       # phone: scan the QR code with Expo Go
 ```
 
