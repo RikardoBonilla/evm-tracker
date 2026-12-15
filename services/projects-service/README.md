@@ -17,25 +17,44 @@ npm run start:dev   # http://localhost:3000 (set PORT to change it)
 
 ## Endpoints
 
-| Method | Path            | Success | Errors   |
-| ------ | --------------- | ------- | -------- |
-| POST   | `/projects`     | 201     | 400      |
-| GET    | `/projects`     | 200     |          |
-| GET    | `/projects/:id` | 200     | 400, 404 |
-| PATCH  | `/projects/:id` | 200     | 400, 404 |
-| DELETE | `/projects/:id` | 204     | 400, 404 |
+| Method | Path                    | Success | Errors        |
+| ------ | ----------------------- | ------- | ------------- |
+| POST   | `/projects`             | 201     | 400           |
+| GET    | `/projects`             | 200     |               |
+| GET    | `/projects/:id`         | 200     | 400, 404      |
+| PATCH  | `/projects/:id`         | 200     | 400, 404      |
+| DELETE | `/projects/:id`         | 204     | 400, 404      |
+| POST   | `/projects/:id/restore` | 200     | 400, 404, 409 |
 
-Deleting a project also deletes its activities.
-
-| Method | Path                                          | Success | Errors   |
-| ------ | --------------------------------------------- | ------- | -------- |
-| POST   | `/projects/:projectId/activities`             | 201     | 400, 404 |
-| GET    | `/projects/:projectId/activities`             | 200     | 400, 404 |
-| GET    | `/projects/:projectId/activities/:activityId` | 200     | 400, 404 |
-| PATCH  | `/projects/:projectId/activities/:activityId` | 200     | 400, 404 |
-| DELETE | `/projects/:projectId/activities/:activityId` | 204     | 400, 404 |
+| Method | Path                                                  | Success | Errors        |
+| ------ | ----------------------------------------------------- | ------- | ------------- |
+| POST   | `/projects/:projectId/activities`                     | 201     | 400, 404      |
+| GET    | `/projects/:projectId/activities`                     | 200     | 400, 404      |
+| GET    | `/projects/:projectId/activities/:activityId`         | 200     | 400, 404      |
+| PATCH  | `/projects/:projectId/activities/:activityId`         | 200     | 400, 404      |
+| DELETE | `/projects/:projectId/activities/:activityId`         | 204     | 400, 404      |
+| POST   | `/projects/:projectId/activities/:activityId/restore` | 200     | 400, 404, 409 |
 
 Activity rules: BAC greater than 0, planned and actual progress from 0 to 100, actual cost not negative.
+
+## Soft delete
+
+Nothing is ever removed from MongoDB, so the cost and progress history of a project stays auditable
+and a deletion can be undone.
+
+- **DELETE** sets `deletedAt` to the current time and returns 204. While active, `deletedAt` is `null`.
+- **Deleted documents are invisible to the API**: GET returns 404, lists leave them out, and PATCH,
+  DELETE and creating activities in a deleted project return 404.
+- **Cascade**: deleting a project also deletes its active activities, with the **same** `deletedAt`.
+- **Restore a project**: brings back the project and only the activities deleted in that same cascade
+  (same `deletedAt`). An activity deleted before the project stays deleted.
+- **Restore an activity**: only while its project is active; otherwise 404 (restore the project first).
+- **409 Conflict**: restoring a project or activity that is not deleted.
+
+The "not deleted" filter lives in one place, `src/common/soft-delete/soft-delete.plugin.ts`: a Mongoose
+query hook adds `deletedAt: null` to every query that reads or updates documents. Only the restore
+queries opt in to see deleted documents. The activities index covers `projectId + deletedAt`, the
+filter used to list a project's active activities.
 
 ## Test
 

@@ -38,10 +38,11 @@ whether a project is on schedule and on budget, using Earned Value Management (E
    ```
 
    On the first start, `database/mongo-init.js` creates the application user defined in `.env`,
-   the `projects` and `activities` collections (with an index on `activities.projectId`) and a
-   sample project with 3 activities.
+   the `projects` and `activities` collections (with an index on `activities.projectId + deletedAt`)
+   and a sample project with 3 activities.
    MongoDB runs it only when the data volume is empty. To run it again, delete the volume with
-   `docker compose down -v` (this erases all local data).
+   `docker compose down -v` (this erases all local data). Do this once if your volume was created
+   before soft delete was added, so the activities index is the current one.
 
 ## Code quality
 
