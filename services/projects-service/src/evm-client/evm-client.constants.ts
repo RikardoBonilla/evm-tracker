@@ -1,0 +1,4 @@
+export const EVM_SERVICE_URL_ENV = 'EVM_SERVICE_URL';
+export const EVM_SERVICE_TIMEOUT_MS_ENV = 'EVM_SERVICE_TIMEOUT_MS';
+export const DEFAULT_EVM_SERVICE_TIMEOUT_MS = 5000;
+export const EVALUATE_PATH = '/evm/evaluate';

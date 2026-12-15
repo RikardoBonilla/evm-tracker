@@ -27,6 +27,7 @@
       "src/**/*.service.ts",
       "src/**/*.mapper.ts",
       "src/**/*.plugin.ts",
+      "src/**/*.client.ts",
       "!src/**/*.spec.ts"
     ],
     "coverageThreshold": {
