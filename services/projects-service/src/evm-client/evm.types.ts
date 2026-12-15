@@ -3,13 +3,24 @@
  * evm-service owns these shapes; they are repeated here because services share no code.
  */
 
-export type UnavailableReason =
-  'NO_ACTIVITIES' | 'NO_ACTUAL_COST' | 'NO_PLANNED_VALUE' | 'NO_EARNED_VALUE';
+export const UNAVAILABLE_REASONS = [
+  'NO_ACTIVITIES',
+  'NO_ACTUAL_COST',
+  'NO_PLANNED_VALUE',
+  'NO_EARNED_VALUE',
+] as const;
+export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
 
-export type CostStatus = 'UNDER_BUDGET' | 'ON_BUDGET' | 'OVER_BUDGET' | 'NOT_AVAILABLE';
+export const COST_STATUSES = ['UNDER_BUDGET', 'ON_BUDGET', 'OVER_BUDGET', 'NOT_AVAILABLE'] as const;
+export type CostStatus = (typeof COST_STATUSES)[number];
 
-export type ScheduleStatus =
-  'AHEAD_OF_SCHEDULE' | 'ON_SCHEDULE' | 'BEHIND_SCHEDULE' | 'NOT_AVAILABLE';
+export const SCHEDULE_STATUSES = [
+  'AHEAD_OF_SCHEDULE',
+  'ON_SCHEDULE',
+  'BEHIND_SCHEDULE',
+  'NOT_AVAILABLE',
+] as const;
+export type ScheduleStatus = (typeof SCHEDULE_STATUSES)[number];
 
 export interface EvmActivityInput {
   name: string;
