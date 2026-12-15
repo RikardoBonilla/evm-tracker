@@ -62,5 +62,12 @@ export default tseslint.config(
       globals: { db: 'readonly', print: 'readonly', process: 'readonly' },
     },
   },
+  {
+    // Build scripts run with Node.
+    files: ['docker/**/*.mjs'],
+    languageOptions: {
+      globals: { process: 'readonly', console: 'readonly' },
+    },
+  },
   prettierConfig,
 );
