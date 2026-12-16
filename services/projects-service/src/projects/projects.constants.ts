@@ -1,0 +1,3 @@
+export const PROJECTS_COLLECTION = 'projects';
+export const PROJECT_NAME_MAX_LENGTH = 120;
+export const PROJECT_DESCRIPTION_MAX_LENGTH = 500;

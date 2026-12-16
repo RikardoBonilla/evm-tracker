@@ -1,0 +1,13 @@
+# The build context is the repository root: send only what this image needs.
+*
+!package.json
+!package-lock.json
+!services/evm-service/package.json
+!services/projects-service/package.json
+!apps/mobile/package.json
+!docker/prune-workspace-deps.mjs
+!services/projects-service/src/**
+!services/projects-service/tsconfig.json
+!services/projects-service/tsconfig.build.json
+!services/projects-service/nest-cli.json
+**/*.spec.ts

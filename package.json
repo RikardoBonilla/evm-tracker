@@ -1,0 +1,30 @@
+{
+  "name": "evm-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Earned Value Management tracker: projects service, EVM calculation service and mobile dashboard",
+  "workspaces": [
+    "services/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": "^22.13.0 || >=24.3.0"
+  },
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
