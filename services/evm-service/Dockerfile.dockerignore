@@ -7,7 +7,6 @@
 !apps/mobile/package.json
 !docker/prune-workspace-deps.mjs
 !services/evm-service/src/**
-!services/evm-service/package.json
 !services/evm-service/tsconfig.json
 !services/evm-service/tsconfig.build.json
 !services/evm-service/nest-cli.json

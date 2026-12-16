@@ -51,6 +51,9 @@ Notes:
   the bundle when the image is built. After changing `PROJECTS_SERVICE_PORT`, rebuild with
   `--build`.
 - `MONGO_APP_PASSWORD` goes into a connection URL, so use letters, digits, `-`, `_` or `.`.
+- Health checks call `GET /health` on both services; the one in `projects-service` pings MongoDB
+  and answers 503 when it is down. MongoDB and `evm-service` are published on `127.0.0.1` only, so
+  other computers on the network cannot reach them.
 - The images are multi-stage and run as a non-root user. Each service image holds only its compiled
   code and its own production dependencies (see `docker/prune-workspace-deps.mjs`).
 
