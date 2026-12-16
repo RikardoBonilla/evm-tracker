@@ -22,6 +22,14 @@ describe('OpenAPI documentation (integration)', () => {
     await request(app.getHttpServer()).get('/api-docs').expect(HttpStatus.OK);
   });
 
+  it('documents the health endpoint', async () => {
+    const { body: document } = await request(app.getHttpServer())
+      .get('/api-docs-json')
+      .expect(HttpStatus.OK);
+
+    expect(Object.keys(document.paths['/health'].get.responses)).toEqual(['200']);
+  });
+
   it('documents the evaluate endpoint with its request, responses and reason codes', async () => {
     const { body: document } = await request(app.getHttpServer())
       .get('/api-docs-json')

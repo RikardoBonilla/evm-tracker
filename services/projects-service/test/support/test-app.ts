@@ -30,6 +30,8 @@ export interface TestApp {
   app: INestApplication;
   raw: RawDatabase;
   clearDatabase: () => Promise<void>;
+  /** Stops MongoDB under the running app, to test how it behaves when the database is down. */
+  stopDatabase: () => Promise<void>;
   close: () => Promise<void>;
 }
 
@@ -81,6 +83,9 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     raw: rawDatabase(connection),
     clearDatabase: async () => {
       await connection.dropDatabase();
+    },
+    stopDatabase: async () => {
+      await mongo.stop();
     },
     close: async () => {
       await app.close();

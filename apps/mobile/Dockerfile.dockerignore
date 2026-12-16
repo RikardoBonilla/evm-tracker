@@ -1,0 +1,14 @@
+# The build context is the repository root: send only what this image needs.
+# The local .env stays out: the API URL comes only from the EXPO_PUBLIC_API_URL build argument.
+*
+!package.json
+!package-lock.json
+!services/evm-service/package.json
+!services/projects-service/package.json
+!apps/mobile/package.json
+!apps/mobile/app.json
+!apps/mobile/tsconfig.json
+!apps/mobile/nginx.conf
+!apps/mobile/assets/**
+!apps/mobile/src/**
+apps/mobile/src/**/*.test.ts

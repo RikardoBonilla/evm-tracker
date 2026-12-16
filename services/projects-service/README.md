@@ -7,7 +7,7 @@ If `evm-service` is not available, it responds with `503 Service Unavailable`.
 
 ## Run
 
-1. Start MongoDB from the repository root: `docker compose up -d`
+1. Start MongoDB from the repository root: `docker compose up -d mongodb`
 2. Copy `.env.example` to `.env` and use the application user from the root `.env`
 3. Start `evm-service` (needed only for the indicators endpoint)
 4. Start the service:
@@ -23,6 +23,12 @@ npm run start:dev   # http://localhost:3000, Swagger UI at http://localhost:3000
 | `EVM_SERVICE_TIMEOUT_MS` | How long to wait for `evm-service` before answering with 503 | `5000`     |
 | `PORT`                   | HTTP port                                                    | `3000`     |
 | `CORS_ORIGINS`           | Browser origins allowed to call the API, comma-separated     | (none)     |
+
+## Health check
+
+`GET /health` pings MongoDB. It answers 200 `{ "status": "ok", "database": "up" }`, or 503 when
+MongoDB is not connected or does not answer within 2 seconds. The Docker health check uses it.
+`evm-service` is not checked: without it only the indicators fail, and the rest of the API works.
 
 ## API documentation
 

@@ -32,6 +32,7 @@ const EXPECTED_RESPONSES: Record<string, string[]> = {
   [`delete ${ACTIVITY}`]: ['204', '400', '404'],
   [`post ${ACTIVITY}/restore`]: ['200', '400', '404', '409'],
   'get /projects/{projectId}/indicators': ['200', '400', '404', '502', '503'],
+  'get /health': ['200', '503'],
 };
 
 const WITH_BODY = ['post /projects', `patch ${PROJECT}`, `post ${ACTIVITIES}`, `patch ${ACTIVITY}`];
