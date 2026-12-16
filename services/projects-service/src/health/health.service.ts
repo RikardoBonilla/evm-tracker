@@ -17,12 +17,16 @@ export class HealthService {
   }
 
   private async pingDatabase(): Promise<boolean> {
+    const database = this.connection.db;
+    if (!database) {
+      return false;
+    }
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<boolean>((resolve) => {
       timer = setTimeout(() => resolve(false), DATABASE_PING_TIMEOUT_MS);
     });
-    const ping = this.connection
-      .db!.admin()
+    const ping = database
+      .admin()
       .ping()
       .then(() => true)
       .catch(() => false);
