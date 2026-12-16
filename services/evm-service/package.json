@@ -49,6 +49,7 @@
       "src/evm/domain/**/*.ts",
       "src/evm/**/*.service.ts",
       "src/evm/**/*.mapper.ts",
+      "src/health/*.service.ts",
       "!src/**/*.spec.ts"
     ],
     "coverageThreshold": {

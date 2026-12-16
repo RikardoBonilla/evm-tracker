@@ -14,6 +14,7 @@ npm run start:dev   # http://localhost:3001 (set PORT to change it)
 ```
 
 - `POST /evm/evaluate`: calculate the indicators
+- `GET /health`: 200 when the service is up (used by the Docker health check)
 - `GET /api-docs`: Swagger UI (`/api-docs-json` for the OpenAPI document)
 
 ## Test
