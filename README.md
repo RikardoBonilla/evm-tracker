@@ -3,6 +3,72 @@
 Internal tool for project leaders to record the progress of their activities and see, in real time,
 whether a project is on schedule and on budget, using Earned Value Management (EVM).
 
+## What it does
+
+- **Projects and activities**: create, list, edit and delete. Each activity has a name, a budget
+  (BAC), a planned progress %, an actual progress % and an actual cost (AC).
+- **Indicators**: PV, EV, CV, SV, CPI, SPI, EAC and VAC for each activity and for the whole project,
+  with the CPI and SPI interpretation (over/under budget, behind/ahead of schedule).
+- **Dashboard** (web and phone): a one-line verdict, big CPI and SPI badges (green good, red bad,
+  grey not available with the reason), the indicators per activity, and a PV/EV/AC bar chart. Any
+  change refreshes the indicators at once.
+- **Soft delete**: deleting never removes data. Deleted projects and activities can be restored
+  through the API (see `services/projects-service/README.md`).
+
+See [CHANGELOG.md](CHANGELOG.md) for what each release contains.
+
+## EVM formulas
+
+Inputs per activity: BAC (budget at completion), planned %, actual %, AC (actual cost).
+
+| Indicator | Formula         | Meaning                                                   |
+| --------- | --------------- | --------------------------------------------------------- |
+| PV        | planned % × BAC | Value of the work that should be done by now              |
+| EV        | actual % × BAC  | Value of the work actually done                           |
+| CV        | EV − AC         | Negative: over budget                                     |
+| SV        | EV − PV         | Negative: behind schedule                                 |
+| CPI       | EV / AC         | < 1 over budget · = 1 on budget · > 1 under budget        |
+| SPI       | EV / PV         | < 1 behind schedule · = 1 on schedule · > 1 ahead         |
+| EAC       | BAC / CPI       | Expected total cost if the cost efficiency stays the same |
+| VAC       | BAC − EAC       | Negative: expected overrun at the end                     |
+
+- **Project totals** add up BAC, PV, EV and AC over the active activities, then apply the same
+  formulas. They never average the activity ratios.
+- **Division by zero** never returns a misleading number. The indicator is `null` with a reason
+  code: `NO_ACTIVITIES`, `NO_ACTUAL_COST` (CPI when AC is 0), `NO_PLANNED_VALUE` (SPI when PV is 0) or `NO_EARNED_VALUE` (EAC when EV is 0). EAC and VAC are not available when CPI is not.
+- **Worked example** (the sample project): Design 10,000 at 100%/100% with AC 9,000; Development
+  20,000 at 50%/40% with AC 10,000; Testing 10,000 at 20%/30% with AC 2,500. Totals: PV 22,000,
+  EV 21,000, AC 21,500, so CPI 0.98 (over budget) and SPI 0.95 (behind schedule); EAC 40,952.38
+  and VAC −952.38.
+
+## Architecture
+
+```text
+ Browser / Expo Go app
+          │  HTTP (REST)
+          ▼
+ projects-service :3000 ──── MongoDB :27017
+ (projects, activities,      (projects, activities)
+  soft delete)
+          │  HTTP: POST /evm/evaluate
+          ▼
+ evm-service :3001
+ (EVM formulas, no database)
+```
+
+**Why two services:**
+
+- **One responsibility each.** `projects-service` owns the data; `evm-service` only calculates.
+  The formulas are pure functions with no database or framework code, so they are easy to test
+  (100% coverage) and to reuse.
+- **Failure stays contained.** If `evm-service` is down, only `GET .../indicators` answers 503;
+  projects and activities keep working. A bad answer from it gives 502.
+- **They scale and deploy separately.** The calculation is stateless, so it can run as many copies
+  as needed without touching the database.
+
+The app talks only to `projects-service`, so there is one URL to configure and no API gateway to
+run. Indicators are calculated on every request, never stored, so they cannot go stale.
+
 ## Repository structure
 
 | Folder                      | Purpose                                             |
@@ -16,8 +82,9 @@ whether a project is on schedule and on budget, using Earned Value Management (E
 
 ## Requirements
 
-- Node.js 20 or later
-- Docker Desktop
+- Node.js 22.13+ or 24.3+ (what Expo SDK 58 supports); the Docker images use Node.js 24
+- Docker Desktop (or Docker Engine with Compose v2)
+- Only Docker is needed for the one-command start below
 
 ## Run everything with Docker
 
@@ -103,6 +170,35 @@ Notes:
    npm start -w apps/mobile      # phone, scan the QR code with Expo Go
    ```
 
+## Tests and coverage
+
+```bash
+npm test            # unit tests with coverage, every workspace
+npm run test:e2e    # integration tests of both services
+```
+
+- **Unit tests** cover the business layer: the EVM formulas and services in both services, and the
+  formatting, status and validation logic of the app. Each suite fails below 80% coverage (today
+  all three are at 100%).
+- **Coverage report**: after `npm test`, open `coverage/lcov-report/index.html` inside
+  `services/evm-service`, `services/projects-service` or `apps/mobile`.
+- **Integration tests**: every endpoint has at least one. They start the real NestJS application
+  over HTTP. `projects-service` uses an in-memory MongoDB (the first run downloads it, about 85 MB)
+  and a fake `evm-service`, so no database or other service needs to be running.
+- One workspace only: `npm test -w services/projects-service` (or `-w services/evm-service`,
+  `-w apps/mobile`).
+
+## API documentation
+
+| Service          | Swagger UI                     | OpenAPI JSON                        |
+| ---------------- | ------------------------------ | ----------------------------------- |
+| projects-service | http://localhost:3000/api-docs | http://localhost:3000/api-docs-json |
+| evm-service      | http://localhost:3001/api-docs | http://localhost:3001/api-docs-json |
+
+Every endpoint lists its description, request and response schemas and error codes. Integration
+tests read the OpenAPI document and check the documented status codes; in `projects-service` the
+test fails if any endpoint is missing or lacks one of its codes.
+
 ## Continuous integration (Jenkins)
 
 The `Jenkinsfile` defines these stages: install, lint and format check, unit tests with coverage
@@ -126,9 +222,28 @@ To use it, a Jenkins server needs an agent labelled `docker` with Node.js 24 and
 the global variable `VAULT_ADDR`, the `vault-approle` credential, and optionally
 `EVM_TRACKER_API_URL` (the API URL baked into the web image).
 
+## Branches (Gitflow)
+
+| Branch                                                                         | Purpose                                 |
+| ------------------------------------------------------------------------------ | --------------------------------------- |
+| `main`                                                                         | Released versions only                  |
+| `develop`                                                                      | Integration branch for the next release |
+| `feature/project-setup`, `feature/evm-calculation`, `feature/projects-crud`    | One branch and one PR per feature       |
+| `feature/activities-crud`, `feature/soft-delete`, `feature/project-indicators` |                                         |
+| `feature/mobile-dashboard`, `feature/docker-ci`                                |                                         |
+| `fix/health-missing-db`                                                        | A small fix found in review             |
+| `release/1.0.0`                                                                | Prepares 1.0.0: version and changelog   |
+
+Every feature and fix was merged into `develop` through a pull request with a merge commit, so the
+history shows each one. To release, `release/1.0.0` is merged into `main` (tagged `v1.0.0`) and
+back into `develop`. Commit messages are in the imperative mood ("Add …", "Fix …").
+
 ## Code quality
 
 ```bash
 npm run lint          # ESLint
 npm run format:check  # Prettier
 ```
+
+ESLint blocks magic numbers, unused variables, functions over 50 lines and high complexity, so
+logic stays small and out of the controllers.
