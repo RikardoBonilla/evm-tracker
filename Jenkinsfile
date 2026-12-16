@@ -9,10 +9,11 @@
 //   - secret/evm-tracker/registry: KV v2 secret with the keys url, username and password.
 // The tests need no secrets: the integration tests start an in-memory MongoDB and fake services.
 
+// buildArgs: only the web image needs one, the API URL the browser will call.
 def SERVICES = [
-  [name: 'evm-service', dockerfile: 'services/evm-service/Dockerfile'],
-  [name: 'projects-service', dockerfile: 'services/projects-service/Dockerfile'],
-  [name: 'web', dockerfile: 'apps/mobile/Dockerfile'],
+  [name: 'evm-service', dockerfile: 'services/evm-service/Dockerfile', buildArgs: ''],
+  [name: 'projects-service', dockerfile: 'services/projects-service/Dockerfile', buildArgs: ''],
+  [name: 'web', dockerfile: 'apps/mobile/Dockerfile', buildArgs: '--build-arg EXPO_PUBLIC_API_URL="$WEB_API_URL"'],
 ]
 
 def VAULT_CONFIGURATION = [
@@ -94,9 +95,7 @@ pipeline {
         script {
           SERVICES.each { service ->
             sh """
-              docker build \
-                -f ${service.dockerfile} \
-                --build-arg EXPO_PUBLIC_API_URL=\$WEB_API_URL \
+              docker build -f ${service.dockerfile} ${service.buildArgs} \
                 -t evm-tracker/${service.name}:\$IMAGE_TAG .
             """
           }
@@ -118,6 +117,7 @@ pipeline {
                 sh """
                   docker tag evm-tracker/${service.name}:\$IMAGE_TAG \$REGISTRY_URL/evm-tracker/${service.name}:\$IMAGE_TAG
                   docker push \$REGISTRY_URL/evm-tracker/${service.name}:\$IMAGE_TAG
+                  docker rmi \$REGISTRY_URL/evm-tracker/${service.name}:\$IMAGE_TAG
                 """
               }
             } finally {
@@ -131,7 +131,12 @@ pipeline {
 
   post {
     always {
-      sh 'docker image prune --force || true'
+      // Remove only the images this build tagged; other jobs' images on the agent stay.
+      script {
+        SERVICES.each { service ->
+          sh "docker rmi evm-tracker/${service.name}:\$IMAGE_TAG || true"
+        }
+      }
     }
   }
 }
