@@ -26,6 +26,12 @@ describe('HealthService', () => {
     expect(ping).not.toHaveBeenCalled();
   });
 
+  it('answers 503 when the connection has no database handle', async () => {
+    const connection = { readyState: ConnectionStates.connected, db: undefined };
+    const service = new HealthService(connection as unknown as Connection);
+    await expect(service.check()).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
   it('answers 503 when the ping fails', async () => {
     const service = new HealthService(
       fakeConnection(ConnectionStates.connected, () => Promise.reject(new Error('down'))),
