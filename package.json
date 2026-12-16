@@ -8,9 +8,11 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^22.13.0 || >=24.3.0"
   },
   "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
